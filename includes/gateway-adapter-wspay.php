@@ -460,7 +460,6 @@ class Monri_WC_Gateway_Adapter_Wspay {
 				],
 				'method'    => 'POST',
 				'timeout'   => 15,
-				'sslverify' => false
 			]
 		);
 

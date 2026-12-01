@@ -86,7 +86,6 @@ class Monri_WSPay_WC_Api {
 					'Content-Type' => 'application/json'
 				],
 				'timeout'   => 15,
-				'sslverify' => false
 			]
 		);
 
