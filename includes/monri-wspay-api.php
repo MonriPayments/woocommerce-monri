@@ -68,7 +68,7 @@ class Monri_WSPay_WC_Api {
 	 * @param string $path
 	 * @param array $params
 	 *
-	 * @return array
+	 * @return array|WP_Error
 	 */
 	private function request( $path, $params ) {
 
@@ -91,8 +91,12 @@ class Monri_WSPay_WC_Api {
 
 		Monri_WC_Logger::log( $result, __METHOD__ );
 
-		if ( is_wp_error( $result ) || ! isset( $result['body'] ) ) {
-			return [];
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+	    if ( ! isset( $result['body'] ) ) {
+			return new WP_Error( 'monri-wspay-api-error', 'No body in response' );
 		}
 
 		return json_decode( $result['body'], true );
@@ -105,7 +109,7 @@ class Monri_WSPay_WC_Api {
 	 * @param int $amount
 	 * @param bool $is_tokenization
 	 *
-	 * @return array
+	 * @return array|WP_Error
 	 */
 	public function capture( $STAN, $approval_code, $wspay_order_id, $amount, $is_tokenization ) {
 		$req = $this->create_request_body( $STAN, $approval_code, $wspay_order_id, $amount, $is_tokenization );
@@ -120,7 +124,7 @@ class Monri_WSPay_WC_Api {
 	 * @param int $amount
 	 * @param bool $is_tokenization
 	 *
-	 * @return array
+	 * @return array|WP_Error
 	 */
 	public function refund( $STAN, $approval_code, $wspay_order_id, $amount, $is_tokenization ) {
 		$req = $this->create_request_body( $STAN, $approval_code, $wspay_order_id, $amount, $is_tokenization );
@@ -135,7 +139,7 @@ class Monri_WSPay_WC_Api {
 	 * @param int $amount
 	 * @param bool $is_tokenization
 	 *
-	 * @return array
+	 * @return array|WP_Error
 	 */
 	public function void( $STAN, $approval_code, $wspay_order_id, $amount, $is_tokenization ) {
 		$req = $this->create_request_body( $STAN, $approval_code, $wspay_order_id, $amount, $is_tokenization );

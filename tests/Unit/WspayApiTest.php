@@ -146,18 +146,39 @@ class WspayApiTest extends TestCase {
 	/**
 	 * @covers Monri_WSPay_WC_Api::request
 	 */
-	public function test_request_handles_error_returns_empty_array(): void {
+	public function test_request_returns_wp_error_from_http_request(): void {
 		$this->set_plugin_settings( [ 'test_mode' => 'yes' ] );
+		$error = new WP_Error( 'http_error', 'Connection failed' );
 
 		Functions\stubs( [
-			'wp_remote_post' => function () {
-				return new WP_Error( 'http_error', 'Connection failed' );
+			'wp_remote_post' => function () use ( $error ) {
+				return $error;
 			},
 		] );
 
 		$api = new Monri_WSPay_WC_Api();
 		$response = $api->refund( 'STAN-1', 'APP-1', 'WS-ORD-1', 1000, false );
 
-		$this->assertSame( [], $response );
+		$this->assertSame( $error, $response );
+	}
+
+	/**
+	 * @covers Monri_WSPay_WC_Api::request
+	 */
+	public function test_request_returns_wp_error_when_response_has_no_body(): void {
+		$this->set_plugin_settings( [ 'test_mode' => 'yes' ] );
+
+		Functions\stubs( [
+			'wp_remote_post' => function () {
+				return [];
+			},
+		] );
+
+		$api = new Monri_WSPay_WC_Api();
+		$response = $api->refund( 'STAN-1', 'APP-1', 'WS-ORD-1', 1000, false );
+
+		$this->assertInstanceOf( WP_Error::class, $response );
+		$this->assertSame( 'monri-wspay-api-error', $response->get_error_code() );
+		$this->assertSame( 'No body in response', $response->get_error_message() );
 	}
 }
