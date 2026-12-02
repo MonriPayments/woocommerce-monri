@@ -269,13 +269,13 @@ class Monri_WC_Gateway_Adapter_Webpay_Components_New {
     }
 
     /**
-     * Monri returns on thankyou page
+     * Monri returns on thank you page
      *
      * @param int $order_id
      *
      * @return void
      */
-    public function process_return( $order_id ) {
+    public function process_return( $order_id ): void {
 
         $order = wc_get_order( $order_id );
         if ( ! $order || $order->get_payment_method() !== $this->payment->id ) {
@@ -288,6 +288,14 @@ class Monri_WC_Gateway_Adapter_Webpay_Components_New {
 	    //Monri_WC_Logger::log( $formatted_response, __METHOD__ );
 
 	    if ( Monri_WC_Utils::order_lock( $order_id ) === false ) {
+		    return;
+	    }
+
+	    // If Monri fails here, just return and don't go to process_order, because it would update the order status to
+	    // "Failed", while in fact only showing the order on thank you page failed. This way, status stays
+	    // "Pending payment", and there's a chance webhook will update the order status later on.
+	    if ( is_wp_error( $response ) || ! isset( $formatted_response['response-code'] ) ) {
+		    $order->add_order_note( __( 'There was an error getting the order status', 'monri' ) );
 		    return;
 	    }
 

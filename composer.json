@@ -25,7 +25,8 @@
     "wp-phpunit/wp-phpunit": "7.1.0"
   },
   "require": {
-    "ext-json": "*"
+    "ext-json": "*",
+    "ext-simplexml": "*"
   },
   "scripts": {
     "test": [
