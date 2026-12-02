@@ -466,7 +466,7 @@ class Monri_WC_Gateway_Adapter_Wspay {
 
 		Monri_WC_Logger::log( $result, __METHOD__ );
 
-		if ( is_wp_error( $result ) || ! isset( $result['body'] ) ) {
+		if ( is_wp_error( $result ) || empty( $result['body'] ) ) {
 			return [];
 		}
 
