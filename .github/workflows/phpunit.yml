@@ -1,11 +1,6 @@
 name: Unit tests
 
 on:
-  # Run tests on every branch push.
-  push:
-    branches:
-      - '**'
-
   # Run tests when a PR is opened or updated.
   pull_request:
 
