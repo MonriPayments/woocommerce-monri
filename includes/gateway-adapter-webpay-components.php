@@ -268,7 +268,6 @@ class Monri_WC_Gateway_Adapter_Webpay_Components {
 					'Authorization'  => $authorization
 				],
 				'timeout'   => 10,
-				'sslverify' => true
 			]
 		);
 
