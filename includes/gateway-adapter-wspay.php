@@ -550,9 +550,8 @@ class Monri_WC_Gateway_Adapter_Wspay {
 			return false;
 		}
 		$response = Monri_WSPay_WC_Api::instance()->refund( $STAN, $approval_code, $wspay_order_id, $amount * 100, $is_tokenization );
-		$valid_response_code = isset( $response['ActionSuccess'] ) && $response['ActionSuccess'] === '1';
 
-		if ( is_wp_error( $response ) || ( ! $valid_response_code ) ) {
+		if ( is_wp_error( $response ) || ( ! ( isset( $response['ActionSuccess'] ) && $response['ActionSuccess'] === '1' ) ) ) {
 			$order->add_order_note( __( 'There was an error submitting the refund to Monri.', 'monri' ) );
 			$order->save();
 			Monri_WC_Logger::log( $response, __METHOD__ );
@@ -606,9 +605,8 @@ class Monri_WC_Gateway_Adapter_Wspay {
 		}
 
 		$response = Monri_WSPay_WC_Api::instance()->capture( $STAN, $approval_code, $wspay_order_id, $amount * 100, $is_tokenization );
-		$valid_response_code = isset( $response['ActionSuccess'] ) && $response['ActionSuccess'] === '1';
 
-		if ( is_wp_error( $response ) || ( ! $valid_response_code ) ) {
+		if ( is_wp_error( $response ) || ( ! ( isset( $response['ActionSuccess'] ) && $response['ActionSuccess'] === '1' ) ) ) {
 			Monri_WC_Logger::log( $response, __METHOD__ );
 			$order->add_order_note(	__( 'There was an error submitting the capture to Monri.', 'monri' ) );
 			$order->save();
@@ -655,9 +653,8 @@ class Monri_WC_Gateway_Adapter_Wspay {
 			return;
 		}
 		$response = Monri_WSPay_WC_Api::instance()->void( $STAN, $approval_code, $wspay_order_id, $amount * 100, $is_tokenization );
-		$valid_response_code = isset( $response['ActionSuccess'] ) && $response['ActionSuccess'] === '1';
 
-		if ( is_wp_error( $response ) || ( ! $valid_response_code ) ) {
+		if ( is_wp_error( $response ) || ( ! ( isset( $response['ActionSuccess'] ) && $response['ActionSuccess'] === '1' ) ) ) {
 			Monri_WC_Logger::log( $response, __METHOD__ );
 			$order->add_order_note(	__( 'There was an error submitting the void to Monri.', 'monri' ) );
 
