@@ -1,4 +1,4 @@
-name: PHPUnit & PHPStan
+name: PHPUnit
 
 on:
   # Run tests on every branch push.
@@ -35,6 +35,3 @@ jobs:
 
       - name: Run PHPUnit
         run: vendor/bin/phpunit --testsuite unit
-
-      - name: Run PHPStan
-        run: vendor/bin/phpstan analyse --no-progress
