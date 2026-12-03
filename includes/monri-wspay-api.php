@@ -92,7 +92,7 @@ class Monri_WSPay_WC_Api {
 
 		Monri_WC_Logger::log( $result, __METHOD__ );
 
-		if ( is_wp_error( $result ) || ! isset( $result['body'] ) ) {
+		if ( is_wp_error( $result ) || empty( $result['body'] ) ) {
 			return [];
 		}
 

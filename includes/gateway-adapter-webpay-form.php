@@ -417,7 +417,7 @@ class Monri_WC_Gateway_Adapter_Webpay_Form {
 	/**
 	 * Can the order be refunded
 	 *
-	 * @param WC_Order $order
+	 * @param WC_Order|false $order
 	 *
 	 * @return bool
 	 */

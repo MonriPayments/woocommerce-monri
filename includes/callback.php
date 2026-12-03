@@ -11,8 +11,10 @@ class Monri_WC_Callback {
 	 *
 	 * @param $message
 	 * @param array   $status
+	 *
+	 * @return never
 	 */
-	private function error( $message, array $status = array() ) {
+	private function error( $message, array $status = array() ): never {
 		status_header( $status[0], $status[1] );
 		header( 'Content-Type: text/plain' );
 
@@ -80,10 +82,9 @@ class Monri_WC_Callback {
 		}
 
 		try {
-			$payload = json_decode( $json, true );
-		} catch ( \Throwable $e ) {
+			$payload = json_decode( $json, true, 512, JSON_THROW_ON_ERROR );
+		} catch ( Exception ) {
 			$this->error( 'Invalid request content', $bad_request_header );
-
 		}
 
 		if ( ! isset( $payload['order_number'] ) || ! isset( $payload['status'] ) ) {
@@ -175,10 +176,9 @@ class Monri_WC_Callback {
 		Monri_WC_Logger::log( 'Request data: ' . sanitize_textarea_field( $json ), __METHOD__ );
 
 		try {
-			$payload = json_decode( $json, true );
-		} catch ( \Throwable $e ) {
+			$payload = json_decode( $json, true, 512, JSON_THROW_ON_ERROR );
+		} catch ( Exception ) {
 			$this->error( 'Invalid request content', $bad_request );
-
 		}
 
 		if ( ! $this->validate_monri_wspay_callback( $payload ) ) {
@@ -240,7 +240,7 @@ class Monri_WC_Callback {
 			} else {
 				$order->update_status( 'cancelled' );
 			}
-		} catch ( \Exception $e ) {
+		} catch ( Exception $e ) {
 			$message = sprintf( 'Order ID: %s not found or does not exist.', $order_number );
 			$this->error( $message, array( 404, 'Not Found' ) );
 		}

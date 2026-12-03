@@ -82,7 +82,7 @@ class Monri_WC_Installments_Fee {
 	}
 
 	/**
-	 * @param WC_Cart $cart
+	 * @param ?WC_Cart $cart
 	 */
 	public function after_calculate_totals( $cart ) {
 
