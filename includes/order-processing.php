@@ -63,7 +63,6 @@ class Monri_WC_Order_Processing {
 				}
 				self::save_user_token( $order->get_user_id(), $token_data );
 			}
-			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		} else if ( $response_code === '1050' ) { // only in new components, is this always when Canceled ??
 
@@ -84,7 +83,7 @@ class Monri_WC_Order_Processing {
 	 * @return void
 	 */
 	public static function process_order_from_request( $order ) {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- This is not a WP form, no nonce.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This is not a WP form, no nonce.
 		$payload = wp_unslash( $_GET );
 		$key_fields = [ 'order_number' ]; // specify your keys here
 

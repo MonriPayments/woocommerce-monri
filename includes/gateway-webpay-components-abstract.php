@@ -85,7 +85,6 @@ abstract class Monri_WC_Gateway_Webpay_Components_Abstract extends WC_Payment_Ga
 					'Authorization'  => $authorization,
 				),
 				'timeout'   => 10,
-				'sslverify' => true,
 			)
 		);
 
