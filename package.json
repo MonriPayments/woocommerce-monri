@@ -34,7 +34,7 @@
     "@wordpress/html-entities": "^5.1.0",
     "@wordpress/i18n": "^7.1.0",
     "@wordpress/jest-preset-default": "^14.2.0",
-    "@wordpress/scripts": "^37.1.0",
+    "@wordpress/scripts": "^37.3.0",
     "archiver": "^8.0.0",
     "babel-jest": "^30.5.0",
     "colors": "^1.4.0",
