@@ -253,7 +253,10 @@ class Monri_WC_Callback {
 	 * @return bool
 	 */
 	private function validate_monri_wspay_callback( $payload ) {
-		$is_tokenization = Monri_WC_Settings::instance()->get_option_bool( 'monri_ws_pay_form_tokenization_enabled' );
+		$is_tokenization =
+			Monri_WC_Settings::instance()->get_option_bool( 'monri_ws_pay_form_tokenization_enabled' ) &&
+			!empty( $payload['ShopID'] ) &&
+			($payload['ShopID'] === Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_shop_id' ));
 
 		$shop_id         = $is_tokenization ?
 			Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_shop_id' ) :
