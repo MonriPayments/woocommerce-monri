@@ -2,7 +2,7 @@
 /*
 Plugin Name: Monri Payments
 Description: Official Monri Payments gateway for WooCommerce
-Version: 3.10.0
+Version: 3.11.0
 Author: Monri Payments d.o.o.
 Author URI: https://monri.com
 License: GPLv3
@@ -15,7 +15,7 @@ Domain Path: /languages
 */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'MONRI_WC_VERSION', '3.10.0' );
+define( 'MONRI_WC_VERSION', '3.11.0' );
 define( 'MONRI_WC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'MONRI_WC_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'MONRI_WC_PLUGIN_INDEX', __FILE__ );

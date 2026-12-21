@@ -4,7 +4,7 @@ Tags: monri, woocommerce, payment gateway, credit card payments, wspay
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 3.10.0
+Stable tag: 3.11.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Description: Monri Payments Gateway for WooCommerce
@@ -105,6 +105,12 @@ You can find more details about the development of this plugin at:
 https://github.com/MonriPayments/woocommerce-monri
 
 == Changelog ==
+
+= 3.11.0 - 2026-12-21 =
+* Security update to fix bypassing WsPay signature in callback, please update as soon as possible.
+* Security update to force ssl verification on gateway connections
+* Major update of checkout javascript dependencies
+* Fixed the case where order fails if Monri API does not respond
 
 = 3.10.0 - 2026-11-04 =
 * Added a locking mechanism for the callback and success page to prevent orders being processed twice

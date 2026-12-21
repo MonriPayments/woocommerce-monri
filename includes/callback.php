@@ -178,7 +178,10 @@ class Monri_WC_Callback {
 			$payload = json_decode( $json, true );
 		} catch ( \Throwable $e ) {
 			$this->error( 'Invalid request content', $bad_request );
+		}
 
+		if ( ! is_array( $payload ) ) {
+			$this->error( 'Invalid request content', $bad_request );
 		}
 
 		if ( ! $this->validate_monri_wspay_callback( $payload ) ) {
@@ -254,14 +257,28 @@ class Monri_WC_Callback {
 	 * @return bool
 	 */
 	private function validate_monri_wspay_callback( $payload ) {
-		$is_tokenization = $payload['ShopID'] === Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_shop_id' );
-		$shop_id         = $is_tokenization ? Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_shop_id' ) :
+		$is_tokenization = Monri_WC_Settings::instance()->get_option_bool( 'monri_ws_pay_form_tokenization_enabled' );
+
+		$shop_id         = $is_tokenization ?
+			Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_shop_id' ) :
 			Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_shop_id' );
-		$secret_key      = $is_tokenization ? Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_secret' ) :
+		$secret_key      = $is_tokenization ?
+			Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_secret' ) :
 			Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_secret' );
+
+		if ( empty( trim( (string) $shop_id ) ) || empty( trim( (string) $secret_key ) ) ) {
+			return false;
+		}
+
 		$action_success  = sanitize_text_field( $payload['ActionSuccess'] ?? '' );
 		$approval_code   = sanitize_text_field( $payload['ApprovalCode'] ?? '' );
 		$wspay_order_id  = sanitize_text_field( $payload['WsPayOrderId'] ?? '' );
+
+		$payload_signature = $payload['Signature'] ?? '';
+
+		if ( empty( trim( $payload_signature ) ) ) {
+			return false;
+		}
 
 		$signature =
 			$shop_id . $secret_key .
@@ -271,7 +288,6 @@ class Monri_WC_Callback {
 			$approval_code .
 			$wspay_order_id;
 
-		$payload_signature = $payload['Signature'] ?? '';
         $hashed_signature = hash( 'sha512', $signature );
         return hash_equals( $payload_signature, $hashed_signature );
 	}
