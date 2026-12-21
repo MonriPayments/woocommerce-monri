@@ -46,21 +46,25 @@ class Monri_WC_Callback {
 			( ! array_key_exists( 'REQUEST_METHOD', $_SERVER ) )
 			|| $_SERVER['REQUEST_METHOD'] !== 'POST'
 		) {
-			$this->error( 'Invalid request method.', array( 400, 'Bad Request' ) );
+			$this->error( 'Invalid request.', array( 400, 'Bad Request' ) );
 		}
 
 		if ( empty( $_SERVER['HTTP_AUTHORIZATION'] ) ) {
-			$this->error( 'Authorization header missing.', array( 400, 'Bad Request' ) );
+			$this->error( 'Invalid request.', array( 400, 'Bad Request' ) );
 		}
 
 		$authorization = sanitize_text_field( wp_unslash( $_SERVER['HTTP_AUTHORIZATION'] ) );
 		// Strip-out the 'WP3-callback' part from the Authorization header.
 		$authorization = trim( str_replace( 'WP3-callback', '', $authorization ) );
 
+		if ( empty( $authorization ) ) {
+			$this->error( 'Invalid request.', array( 400, 'Bad Request' ) );
+		}
+
 		$merchant_key = Monri_WC_Settings::instance()->get_option( 'monri_merchant_key' );
 
 		if ( empty( $merchant_key ) ) {
-			$this->error( 'Merchant key not provided.', array( 404, 'Not found' ) );
+			$this->error( 'Merchant key not set.', array( 404, 'Not found' ) );
 		}
 
 		$bad_request_header = array( 400, 'Bad Request' );
@@ -69,13 +73,17 @@ class Monri_WC_Callback {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$json = file_get_contents( 'php://input' );
 
+		if ( empty( trim ( $json ) ) ) {
+			$this->error( 'Invalid request.', $bad_request_header );
+		}
+
 		Monri_WC_Logger::log( 'Request data: ' . sanitize_textarea_field( $json ), __METHOD__ );
 
 		// Calculating the digest...
 		$digest = hash( 'sha512', $merchant_key . $json );
 
 		// ... and comparing it with one from the headers.
-		if ( hash_equals($digest, $authorization) === false ) {
+		if ( hash_equals( $digest, $authorization ) === false ) {
 			$this->error( 'Invalid Authorization header', $bad_request_header );
 		}
 
