@@ -168,24 +168,20 @@ class Monri_WC_Callback {
 			( ! array_key_exists( 'REQUEST_METHOD', $_SERVER ) )
 			|| $_SERVER['REQUEST_METHOD'] !== 'POST'
 		) {
-			$this->error( 'Invalid request method.', $bad_request );
+			$this->error( 'Invalid request.', $bad_request );
 		}
 
 		$json = file_get_contents( 'php://input' );
 		Monri_WC_Logger::log( 'Request data: ' . sanitize_textarea_field( $json ), __METHOD__ );
 
-		try {
-			$payload = json_decode( $json, true );
-		} catch ( \Throwable $e ) {
-			$this->error( 'Invalid request content', $bad_request );
-		}
+		$payload = json_decode( $json, true );
 
 		if ( ! is_array( $payload ) ) {
-			$this->error( 'Invalid request content', $bad_request );
+			$this->error( 'Invalid request.', $bad_request );
 		}
 
 		if ( ! $this->validate_monri_wspay_callback( $payload ) ) {
-			$this->error( 'Invalid signature.', $bad_request );
+			$this->error( 'Invalid request.', $bad_request );
 		}
 
 		if ( ! in_array( $this->get_monri_wspay_callback_action( $payload ), array( 'Refunded', 'Voided', 'Completed', 'Authorized' ) ) ) {
