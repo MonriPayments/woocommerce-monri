@@ -406,8 +406,12 @@ class Monri_WC_Gateway_Adapter_Wspay {
 	 * @return bool
 	 */
 	private function validate_return() {
+
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
-		if ( ! isset( $_POST['ShoppingCartID'], $_POST['Signature'] ) ) {
+		if ( ! isset( $_POST['ShoppingCartID'], $_POST['Signature'] ) ||
+			trim( (string) $_POST['ShoppingCartID'] ) === '' ||
+			trim( (string) $_POST['Signature'] ) === ''
+		) {
 			return false;
 		}
 
@@ -418,9 +422,14 @@ class Monri_WC_Gateway_Adapter_Wspay {
 		$approval_code = isset( $_POST['ApprovalCode'] )
 			? sanitize_text_field( wp_unslash( $_POST['ApprovalCode'] ) )
 			: '';
+
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$shop_id    = $this->shop_id;
 		$secret_key = $this->secret;
+
+		if ( empty( $shop_id ) || empty( $secret_key ) ) {
+			return false;
+		}
 
 		$digest_parts = array(
 			$shop_id,

@@ -46,21 +46,25 @@ class Monri_WC_Callback {
 			( ! array_key_exists( 'REQUEST_METHOD', $_SERVER ) )
 			|| $_SERVER['REQUEST_METHOD'] !== 'POST'
 		) {
-			$this->error( 'Invalid request method.', array( 400, 'Bad Request' ) );
+			$this->error( 'Invalid request.', array( 400, 'Bad Request' ) );
 		}
 
 		if ( empty( $_SERVER['HTTP_AUTHORIZATION'] ) ) {
-			$this->error( 'Authorization header missing.', array( 400, 'Bad Request' ) );
+			$this->error( 'Invalid request.', array( 400, 'Bad Request' ) );
 		}
 
 		$authorization = sanitize_text_field( wp_unslash( $_SERVER['HTTP_AUTHORIZATION'] ) );
 		// Strip-out the 'WP3-callback' part from the Authorization header.
 		$authorization = trim( str_replace( 'WP3-callback', '', $authorization ) );
 
+		if ( empty( $authorization ) ) {
+			$this->error( 'Invalid request.', array( 400, 'Bad Request' ) );
+		}
+
 		$merchant_key = Monri_WC_Settings::instance()->get_option( 'monri_merchant_key' );
 
 		if ( empty( $merchant_key ) ) {
-			$this->error( 'Merchant key not provided.', array( 404, 'Not found' ) );
+			$this->error( 'Merchant key not set.', array( 404, 'Not found' ) );
 		}
 
 		$bad_request_header = array( 400, 'Bad Request' );
@@ -69,13 +73,17 @@ class Monri_WC_Callback {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$json = file_get_contents( 'php://input' );
 
+		if ( empty( trim ( $json ) ) ) {
+			$this->error( 'Invalid request.', $bad_request_header );
+		}
+
 		Monri_WC_Logger::log( 'Request data: ' . sanitize_textarea_field( $json ), __METHOD__ );
 
 		// Calculating the digest...
 		$digest = hash( 'sha512', $merchant_key . $json );
 
 		// ... and comparing it with one from the headers.
-		if ( hash_equals($digest, $authorization) === false ) {
+		if ( hash_equals( $digest, $authorization ) === false ) {
 			$this->error( 'Invalid Authorization header', $bad_request_header );
 		}
 
@@ -168,21 +176,20 @@ class Monri_WC_Callback {
 			( ! array_key_exists( 'REQUEST_METHOD', $_SERVER ) )
 			|| $_SERVER['REQUEST_METHOD'] !== 'POST'
 		) {
-			$this->error( 'Invalid request method.', $bad_request );
+			$this->error( 'Invalid request.', $bad_request );
 		}
 
 		$json = file_get_contents( 'php://input' );
 		Monri_WC_Logger::log( 'Request data: ' . sanitize_textarea_field( $json ), __METHOD__ );
 
-		try {
-			$payload = json_decode( $json, true );
-		} catch ( \Throwable $e ) {
-			$this->error( 'Invalid request content', $bad_request );
+		$payload = json_decode( $json, true );
 
+		if ( ! is_array( $payload ) ) {
+			$this->error( 'Invalid request.', $bad_request );
 		}
 
 		if ( ! $this->validate_monri_wspay_callback( $payload ) ) {
-			$this->error( 'Invalid signature.', $bad_request );
+			$this->error( 'Invalid request.', $bad_request );
 		}
 
 		if ( ! in_array( $this->get_monri_wspay_callback_action( $payload ), array( 'Refunded', 'Voided', 'Completed', 'Authorized' ) ) ) {
@@ -254,14 +261,31 @@ class Monri_WC_Callback {
 	 * @return bool
 	 */
 	private function validate_monri_wspay_callback( $payload ) {
-		$is_tokenization = $payload['ShopID'] === Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_shop_id' );
-		$shop_id         = $is_tokenization ? Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_shop_id' ) :
+		$is_tokenization =
+			Monri_WC_Settings::instance()->get_option_bool( 'monri_ws_pay_form_tokenization_enabled' ) &&
+			!empty( $payload['ShopID'] ) &&
+			($payload['ShopID'] === Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_shop_id' ));
+
+		$shop_id         = $is_tokenization ?
+			Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_shop_id' ) :
 			Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_shop_id' );
-		$secret_key      = $is_tokenization ? Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_secret' ) :
+		$secret_key      = $is_tokenization ?
+			Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_tokenization_secret' ) :
 			Monri_WC_Settings::instance()->get_option( 'monri_ws_pay_form_secret' );
+
+		if ( empty( trim( (string) $shop_id ) ) || empty( trim( (string) $secret_key ) ) ) {
+			return false;
+		}
+
 		$action_success  = sanitize_text_field( $payload['ActionSuccess'] ?? '' );
 		$approval_code   = sanitize_text_field( $payload['ApprovalCode'] ?? '' );
 		$wspay_order_id  = sanitize_text_field( $payload['WsPayOrderId'] ?? '' );
+
+		$payload_signature = $payload['Signature'] ?? '';
+
+		if ( empty( trim( $payload_signature ) ) ) {
+			return false;
+		}
 
 		$signature =
 			$shop_id . $secret_key .
@@ -271,7 +295,6 @@ class Monri_WC_Callback {
 			$approval_code .
 			$wspay_order_id;
 
-		$payload_signature = $payload['Signature'] ?? '';
         $hashed_signature = hash( 'sha512', $signature );
         return hash_equals( $payload_signature, $hashed_signature );
 	}
