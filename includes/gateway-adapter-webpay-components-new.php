@@ -42,8 +42,11 @@ class Monri_WC_Gateway_Adapter_Webpay_Components_New {
 
         add_action( 'woocommerce_receipt_' . $this->payment->id, [ $this, 'process_components' ] );
         add_action( 'woocommerce_before_thankyou', [ $this, 'process_return' ] );
-        add_action( 'woocommerce_order_status_changed', [ $this, 'process_capture' ], null, 4 );
-        add_action( 'woocommerce_order_status_changed', [ $this, 'process_void' ], null, 4 );
+
+        if ( is_admin() ) {
+            add_action( 'woocommerce_order_status_changed', [ $this, 'process_capture' ], null, 4 );
+            add_action( 'woocommerce_order_status_changed', [ $this, 'process_void' ], null, 4 );
+        }
 
         // load components.js on frontend checkout.
         add_action( 'template_redirect', function () {
@@ -282,26 +285,26 @@ class Monri_WC_Gateway_Adapter_Webpay_Components_New {
             return;
         }
 
-	    $monri_order_number = $order->get_meta( 'monri_order_number' );
-	    $response = Monri_WC_Api::instance()->orders_show( $monri_order_number );
-	    $formatted_response = json_decode( wp_json_encode( $response ), true );
-	    //Monri_WC_Logger::log( $formatted_response, __METHOD__ );
+        $monri_order_number = $order->get_meta( 'monri_order_number' );
+        $response = Monri_WC_Api::instance()->orders_show( $monri_order_number );
+        $formatted_response = json_decode( wp_json_encode( $response ), true );
+        //Monri_WC_Logger::log( $formatted_response, __METHOD__ );
 
-	    // If Monri fails here, just return and don't go to process_order, because it would update the order status to
-	    // "Failed", while in fact only showing the order on thank you page failed. This way, status stays
-	    // "Pending payment", and there's a chance webhook will update the order status later on.
-	    if ( is_wp_error( $response ) || ! isset( $formatted_response['response-code'] ) ) {
-		    $order->add_order_note( __( 'There was an error getting the order status', 'monri' ) );
-		    return;
-	    }
+        // If Monri fails here, just return and don't go to process_order, because it would update the order status to
+        // "Failed", while in fact only showing the order on thank you page failed. This way, status stays
+        // "Pending payment", and there's a chance webhook will update the order status later on.
+        if ( is_wp_error( $response ) || ! isset( $formatted_response['response-code'] ) ) {
+            $order->add_order_note( __( 'There was an error getting the order status', 'monri' ) );
+            return;
+        }
 
-	    if ( Monri_WC_Utils::order_lock( $order_id ) === false ) {
-		    return;
-	    }
+        if ( Monri_WC_Utils::order_lock( $order_id ) === false ) {
+            return;
+        }
 
-	    Monri_WC_Order_Processing::process_order_from_show_api( $order, $formatted_response );
+        Monri_WC_Order_Processing::process_order_from_show_api( $order, $formatted_response );
 
-	    Monri_WC_Utils::order_unlock( $order_id );
+        Monri_WC_Utils::order_unlock( $order_id );
     }
 
     /**
@@ -320,7 +323,7 @@ class Monri_WC_Gateway_Adapter_Webpay_Components_New {
             return false;
         }
 
-	    return Monri_WC_Order_Processing::process_order_refund( $order_id, $amount );
+        return Monri_WC_Order_Processing::process_order_refund( $order_id, $amount );
     }
 
     /**
@@ -344,11 +347,12 @@ class Monri_WC_Gateway_Adapter_Webpay_Components_New {
             return;
         }
 
+		// we assume it is already captured upon purchase // NO ???
         if ( $order->get_meta( 'monri_transaction_type' ) === 'purchase' ) {
             return;
         }
 
-	    Monri_WC_Order_Processing::process_order_capture( $order_id );
+        Monri_WC_Order_Processing::process_order_capture( $order_id );
     }
 
     /**
@@ -364,8 +368,8 @@ class Monri_WC_Gateway_Adapter_Webpay_Components_New {
     public function process_void( $order_id, $from, $to, $wc_order ): void {
 
         if ( ! (
-			in_array( $from, array( 'pending', 'on-hold' ), true ) &&
-			in_array( $to, array( 'cancelled', 'failed' ), true )
+            in_array( $from, [ 'on-hold' ], true ) &&
+            in_array( $to, [ 'cancelled', 'failed' ], true )
         ) ) {
             return;
         }
@@ -375,7 +379,12 @@ class Monri_WC_Gateway_Adapter_Webpay_Components_New {
             return;
         }
 
-	    Monri_WC_Order_Processing::process_order_void( $order_id );
+		// void only on authorization orders
+	    if ( $order->get_meta( 'monri_transaction_type' ) !== 'authorize' ) {
+		    return;
+	    }
+
+        Monri_WC_Order_Processing::process_order_void( $order_id );
     }
 
     /**

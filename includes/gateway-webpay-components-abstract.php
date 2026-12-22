@@ -247,7 +247,7 @@ abstract class Monri_WC_Gateway_Webpay_Components_Abstract extends WC_Payment_Ga
 	public function process_void( $order_id, $from, $to ) {
 
 		if ( ! (
-			in_array( $from, [ 'pending', 'on-hold' ], true ) &&
+			in_array( $from, [ 'on-hold' ], true ) &&
 			in_array( $to, [ 'cancelled', 'failed' ], true )
 		) ) {
 			return false;
@@ -255,6 +255,11 @@ abstract class Monri_WC_Gateway_Webpay_Components_Abstract extends WC_Payment_Ga
 
 		$order = wc_get_order( $order_id );
 		if ( $order->get_payment_method() !== $this->id ) {
+			return false;
+		}
+
+		// void only on authorization
+		if ( $order->get_meta( 'monri_transaction_type' ) !== 'authorize' ) {
 			return false;
 		}
 

@@ -32,8 +32,12 @@ class Monri_WC_Gateway_Adapter_Webpay_Components {
 	public function init( $payment ) {
 		$this->payment             = $payment;
 		$this->payment->has_fields = true;
-		add_action( 'woocommerce_order_status_changed', [ $this, 'process_capture' ], null, 4 );
-		add_action( 'woocommerce_order_status_changed', [ $this, 'process_void' ], null, 4 );
+
+		if ( is_admin() || WC()->is_rest_api_request() ) {
+			add_action( 'woocommerce_order_status_changed', [ $this, 'process_capture' ], null, 4 );
+			add_action( 'woocommerce_order_status_changed', [ $this, 'process_void' ], null, 4 );
+		}
+
 		add_action( 'woocommerce_cart_updated', [$this, 'cart_data_updated']);
 
 		// load components.js on frontend checkout
@@ -337,6 +341,11 @@ class Monri_WC_Gateway_Adapter_Webpay_Components {
 			return;
 		}
 
+		// we assume it's already captured upon purchase
+		if ( $order->get_meta( 'monri_transaction_type' ) === 'purchase' ) {
+			return;
+		}
+
 		Monri_WC_Order_Processing::process_order_capture( $order_id );
 	}
 
@@ -350,12 +359,17 @@ class Monri_WC_Gateway_Adapter_Webpay_Components {
 	 */
 	public function process_void( $order_id, $from, $to, $wc_order ): void {
 
-		if ( ! ( in_array( $from, [ 'pending', 'on-hold' ] ) && in_array( $to, [ 'cancelled', 'failed' ] ) ) ) {
+		if ( ! ( in_array( $from, [ 'on-hold' ] ) && in_array( $to, [ 'cancelled', 'failed' ] ) ) ) {
 			return;
 		}
 
 		$order = wc_get_order( $order_id );
 		if ($order->get_payment_method() !== $this->payment->id ) {
+			return;
+		}
+
+		// void only on authorization
+		if ( $order->get_meta( 'monri_transaction_type' ) !== 'authorize' ) {
 			return;
 		}
 

@@ -30,8 +30,11 @@ class Monri_WC_Gateway_Adapter_Webpay_Form {
 
 		add_action( 'woocommerce_receipt_' . $this->payment->id, [ $this, 'process_redirect' ] );
  		add_action( 'template_redirect', [ $this, 'process_return_on_summary' ] );
-		add_action( 'woocommerce_order_status_changed', [ $this, 'process_capture' ], null, 4 );
-		add_action( 'woocommerce_order_status_changed', [ $this, 'process_void' ], null, 4 );
+
+		if ( is_admin() || wp_is_serving_rest_request() /*WC()->is_rest_api_request()*/ ) {
+			add_action( 'woocommerce_order_status_changed', [ $this, 'process_capture' ], null, 4 );
+			add_action( 'woocommerce_order_status_changed', [ $this, 'process_void' ], null, 4 );
+		}
 
 		// load installments fee logic if installments enabled
 		if ( $this->payment->get_option( 'paying_in_installments' ) ) {
@@ -427,7 +430,7 @@ class Monri_WC_Gateway_Adapter_Webpay_Form {
 	}
 
 	/**
-	 * Capture order on Monri side
+	 * Capture order on Monri side when the order status changes from WP admin
 	 *
 	 * @param int $order_id
 	 * @param string $from
@@ -445,11 +448,16 @@ class Monri_WC_Gateway_Adapter_Webpay_Form {
 			return;
 		}
 
+		// left for backward compatibility, but not needed
+		//if ( $order->get_meta( 'monri_transaction_type' ) === 'purchase' ) {
+		//    return;
+		//}
+
 		Monri_WC_Order_Processing::process_order_capture( $order_id );
 	}
 
 	/**
-	 * Void order on Monri side
+	 * Void order on Monri side when the order status changes from WP admin
 	 *
 	 * @param $order_id
 	 * @param string $from
@@ -458,12 +466,19 @@ class Monri_WC_Gateway_Adapter_Webpay_Form {
 	 */
 	public function process_void( $order_id, $from, $to, $wc_order ): void {
 
-		if ( ! ( in_array( $from, [ 'pending', 'on-hold' ] ) && in_array( $to, [ 'cancelled', 'failed' ] ) ) ) {
+		if ( ! ( in_array( $from, [ 'on-hold' ] ) && in_array( $to, [ 'cancelled', 'failed' ] ) ) ) {
 			return;
 		}
 
+		// check monri_transaction_type === 'authorize' or current setting?
+
 		$order = wc_get_order( $order_id );
 		if ($order->get_payment_method() !== $this->payment->id ) {
+			return;
+		}
+
+		// void only on authorization orders
+		if ( $order->get_meta( 'monri_transaction_type' ) !== 'authorize' ) {
 			return;
 		}
 
